@@ -3104,5 +3104,45 @@ const server = http.createServer(async (req, res) => {
 });
 
 server.listen(PORT, () => {
+
+  if (process.env.SOLD_PHOTO_CLEANUP_ENABLED === "true") {
+    let cleanupRunning = false;
+
+    function runDailySoldCleanup() {
+      if (cleanupRunning) return;
+
+      cleanupRunning = true;
+
+      const worker = require("node:child_process").spawn(
+        process.execPath,
+        [
+          require("node:path").join(
+            __dirname,
+            "sold-photo-cleanup-auto.js"
+          ),
+          "--run"
+        ],
+        {
+          cwd: __dirname,
+          stdio: "inherit",
+          windowsHide: true
+        }
+      );
+
+      worker.on("error", error => {
+        console.error("[SOLD CLEANUP]", error.message);
+      });
+
+      worker.once("close", code => {
+        cleanupRunning = false;
+        console.log("[SOLD CLEANUP] Worker exit:", code);
+      });
+    }
+
+    setTimeout(runDailySoldCleanup, 60 * 1000);
+    setInterval(runDailySoldCleanup, 24 * 60 * 60 * 1000);
+
+    console.log("[SOLD CLEANUP] Daily scheduling enabled.");
+  }
   console.log("✅ Server running on port", PORT);
 });
