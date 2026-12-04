@@ -412,6 +412,11 @@
       transition: transform .18s ease;
     }
 
+    .carImg.militaryRoadThumb {
+      width: 94%;
+      margin-inline: auto;
+    }
+
     .carCard:hover .carImg {
       transform: scale(1.025);
     }
@@ -1076,7 +1081,7 @@
       return num.toLocaleString("en-GB") + " miles";
     }
 
-    function cloudinaryOptimise(url, width = 900) {
+    function cloudinaryOptimise(url, width = 900, limitOnly = false) {
       const u = String(url || "");
 
       if (!u.includes("res.cloudinary.com") || !u.includes("/image/upload/")) {
@@ -1085,9 +1090,11 @@
 
       return u.replace(
         "/image/upload/",
-        `/image/upload/f_auto,q_auto,c_fill,w_${width},h_${Math.round(width * 0.625)}/`
+        limitOnly ? `/image/upload/f_auto,q_auto,c_limit,w_${width}/` : `/image/upload/f_auto,q_auto,c_fill,w_${width},h_${Math.round(width * 0.625)}/`
       );
     }
+
+    function isMilitaryRoad(car) { return String(car.garageName || "").trim().toLowerCase() === "military road car sales" || String(car.garage_id || car.garageId || "") === "ced21274-5a21-4cd5-a5eb-7dad8b90db4f"; }
 
     function pickPhoto(car) {
       let photo = "";
@@ -1100,7 +1107,7 @@
 
       if (!photo) return "/images/hero.png";
 
-      return cloudinaryOptimise(photo, 900);
+      return cloudinaryOptimise(photo, 900, isMilitaryRoad(car));
     }
 
     async function fetchCars() {
@@ -1208,7 +1215,7 @@
 
         card.innerHTML = `
       <div class="imgWrap">
-<img class="carImg ${isSold ? "soldImg" : ""}" src="${escapeAttr(pickPhoto(car))}" alt="${escapeHtml(name)}" loading="lazy" decoding="async" onerror="this.src='/images/hero.png'">
+<img class="carImg ${isSold ? "soldImg" : ""} ${isMilitaryRoad(car) ? "militaryRoadThumb" : ""}" src="${escapeAttr(pickPhoto(car))}" alt="${escapeHtml(name)}" loading="lazy" decoding="async" onerror="this.src='/images/hero.png'">
 ${isReserved ? `<div class="reservedBadge">RESERVED</div>` : ""}
 ${isSold ? `<div class="soldBadge">SOLD</div>` : ""}
 ${isPriceReduced ? `<div class="priceReducedBadge">PRICE REDUCED</div>` : ""}
