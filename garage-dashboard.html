@@ -1701,7 +1701,7 @@
     })();
 
 
-    async function uploadPhotos(files, onBatchUploaded) {
+    async function uploadPhotos(files, onBatchUploaded, uploadPurpose) {
       const list = Array.from(files || []);
 
       if (!list.length) return [];
@@ -1718,6 +1718,9 @@
       for (let i = 0; i < list.length; i += batchSize) {
         const batch = list.slice(i, i + batchSize);
         const fd = new FormData();
+        if (uploadPurpose === "vehicle-photo") {
+          fd.append("uploadPurpose", "vehicle-photo");
+        }
 
         batch.forEach(file => {
           fd.append("photos", file);
@@ -1787,7 +1790,7 @@
           renderEditablePhotos();
 
           showMsg("success", `Uploading photos… ${uploadedThisTime}/${files.length}`);
-        });
+        }, "vehicle-photo");
 
         showMsg("success", `${uploadedThisTime} photo(s) uploaded. ${uploadedPhotoUrls.length} photo(s) on this advert.`);
 
@@ -2148,7 +2151,7 @@ ${car.mileage || car.colour ? `
       if (!photos.length && photoFilesInput.files && photoFilesInput.files.length) {
         try {
           showMsg("success", "Uploading photos…");
-          photos = await uploadPhotos(photoFilesInput.files);
+          photos = await uploadPhotos(photoFilesInput.files, null, "vehicle-photo");
           uploadedPhotoUrls = photos;
         } catch (e) {
           return showMsg("error", e.message || "Photo upload failed.");

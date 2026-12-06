@@ -984,6 +984,7 @@
         const formData = new FormData();
 
         formData.append("garageId", garageId);
+        formData.append("uploadPurpose", "vehicle-photo");
 
         batch.forEach(file => {
           formData.append("photos", file);

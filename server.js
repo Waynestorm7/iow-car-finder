@@ -8,6 +8,7 @@ const { URL } = require("url");
 const { createClient } = require("@supabase/supabase-js");
 const cloudinary = require("cloudinary").v2;
 const multer = require("multer");
+const { uploadPhoto } = require("./vehicle-photo-upload");
 
 // =============================
 // Upload temp directory
@@ -880,6 +881,27 @@ async function dbGetGaragesByIds(ids) {
 // SERVER
 // =============================
 
+async function cleanupUploadFiles(files) {
+  await Promise.all(files.map(async file => {
+    for (let attempt = 0; attempt < 3; attempt++) {
+      try {
+        await fs.promises.unlink(file.path);
+        return;
+      } catch (error) {
+        if (error.code === "ENOENT") return;
+
+        if (attempt < 2 && ["EBUSY", "EPERM"].includes(error.code)) {
+          await new Promise(resolve => setTimeout(resolve, 150));
+          continue;
+        }
+
+        console.warn("[UPLOAD CLEANUP] Temporary file removal failed:", error.code);
+        return;
+      }
+    }
+  }));
+}
+
 const server = http.createServer(async (req, res) => {
   const base = `http://${req.headers.host || "localhost"}`;
   const urlObj = new URL(req.url, base);
@@ -927,23 +949,28 @@ const server = http.createServer(async (req, res) => {
       }
 
       try {
-        const urls = await Promise.all(
+        const shouldCompress =
+          process.env.VEHICLE_PHOTO_COMPRESSION_ENABLED === "true" &&
+          req.body?.uploadPurpose === "vehicle-photo";
+
+        const results = await Promise.allSettled(
           files.map(file =>
-            cloudinary.uploader
-              .upload(file.path, {
-                folder: "cars",
-                tags: [
-                  "iowcarfinder-managed-car-photo",
-                  `iowcarfinder-garage-${auth.garageId}`
-                ]
-              })
-              .then(result => result.secure_url)
+            uploadPhoto(cloudinary.uploader, file.path, {
+              folder: "cars",
+              tags: [
+                "iowcarfinder-managed-car-photo",
+                `iowcarfinder-garage-${auth.garageId}`
+              ]
+            }, shouldCompress)
           )
         );
 
-        files.forEach(file => {
-          fs.unlink(file.path, () => { });
-        });
+        const failed = results.find(result => result.status === "rejected");
+        if (failed) throw failed.reason;
+
+        const urls = results.map(result => result.value.secure_url);
+
+        await cleanupUploadFiles(files);
 
         return sendJson(res, 200, {
           success: true,
@@ -956,9 +983,7 @@ const server = http.createServer(async (req, res) => {
           error
         );
 
-        files.forEach(file => {
-          fs.unlink(file.path, () => { });
-        });
+        await cleanupUploadFiles(files);
 
         return sendJson(res, 500, {
           success: false,
@@ -1009,7 +1034,7 @@ const server = http.createServer(async (req, res) => {
           .maybeSingle();
 
         if (garageError || !garage) {
-          files.forEach(f => fs.unlink(f.path, () => { }));
+          await cleanupUploadFiles(files);
 
           return sendJson(res, 400, {
             success: false,
@@ -1017,21 +1042,28 @@ const server = http.createServer(async (req, res) => {
           });
         }
 
-        const urls = await Promise.all(
-          files.map((f) =>
-            cloudinary.uploader
-              .upload(f.path, {
-                folder: "cars",
-                tags: [
-                  "iowcarfinder-managed-car-photo",
-                  `iowcarfinder-garage-${garage.id}`
-                ]
-              })
-              .then((r) => r.secure_url)
+        const shouldCompress =
+          process.env.VEHICLE_PHOTO_COMPRESSION_ENABLED === "true" &&
+          req.body?.uploadPurpose === "vehicle-photo";
+
+        const results = await Promise.allSettled(
+          files.map(file =>
+            uploadPhoto(cloudinary.uploader, file.path, {
+              folder: "cars",
+              tags: [
+                "iowcarfinder-managed-car-photo",
+                `iowcarfinder-garage-${garage.id}`
+              ]
+            }, shouldCompress)
           )
         );
 
-        files.forEach((f) => fs.unlink(f.path, () => { }));
+        const failed = results.find(result => result.status === "rejected");
+        if (failed) throw failed.reason;
+
+        const urls = results.map(result => result.value.secure_url);
+
+        await cleanupUploadFiles(files);
 
         return sendJson(res, 200, {
           success: true,
@@ -1041,7 +1073,7 @@ const server = http.createServer(async (req, res) => {
       } catch (e) {
         console.error("Admin Cloudinary upload failed:", e);
 
-        files.forEach((f) => fs.unlink(f.path, () => { }));
+        await cleanupUploadFiles(files);
 
         return sendJson(res, 500, {
           success: false,
