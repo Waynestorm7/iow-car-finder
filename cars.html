@@ -1005,7 +1005,7 @@
           <input id="searchBox" type="text" placeholder="Search (e.g. Golf, diesel, auto)…" />
 
           <select id="sortBox">
-            <option value="recent">Sort: Recently updated</option>
+            <option value="recent">Sort: New & reduced</option>
             <option value="price-asc">Price: Low → High</option>
             <option value="price-desc">Price: High → Low</option>
             <option value="year-desc">Year: Newest</option>
@@ -1307,11 +1307,32 @@ ${listedText ? `
       } else if (sort === "mileage-asc") {
         filtered.sort((a, b) => (Number(a.mileage) || 0) - (Number(b.mileage) || 0));
       } else {
-        filtered.sort((a, b) => {
-          const ta = new Date(a.updatedAt || a.updated_at || 0).getTime() || 0;
-          const tb = new Date(b.updatedAt || b.updated_at || 0).getTime() || 0;
-          return tb - ta;
-        });
+        const now = Date.now();
+        const sevenDays = 7 * 24 * 60 * 60 * 1000;
+
+        function listingSortTime(car) {
+          const listedAt = Date.parse(car.createdAt || car.created_at || "");
+          const reducedAt = Date.parse(car.priceReducedAt || "");
+          const previousPrice = Number(car.previousPrice);
+          const currentPrice = Number(car.price);
+
+          const qualifyingReduction =
+            previousPrice > currentPrice &&
+            currentPrice > 0 &&
+            Number.isFinite(listedAt) &&
+            Number.isFinite(reducedAt) &&
+            reducedAt - listedAt >= sevenDays &&
+            reducedAt <= now;
+
+          return qualifyingReduction
+            ? reducedAt
+            : Number.isFinite(listedAt) ? listedAt : 0;
+        }
+
+        filtered.sort((a, b) =>
+          listingSortTime(b) - listingSortTime(a) ||
+          String(a.id || "").localeCompare(String(b.id || ""))
+        );
       }
 
       filtered.sort((a, b) => {
