@@ -459,18 +459,45 @@
       font-size: .95rem
     }
 
-    .msg.success {
-      display: block;
-      background: #eaf7ee;
-      border-color: #bfe5c8;
-      color: #1f6b2a
-    }
-
+    .msg.success,
     .msg.error {
       display: block;
-      background: #fdecec;
-      border-color: #f2b8b8;
-      color: #8a1f1f
+      position: relative;
+      background: #07111d;
+      color: #ffffff;
+      border: 1px solid rgba(255, 255, 255, .12);
+      border-radius: 12px;
+      padding: 12px 14px 12px 46px;
+      font-weight: 600;
+      line-height: 1.5;
+      box-shadow: 0 4px 12px rgba(7, 17, 29, .12);
+    }
+
+    .msg.success::before,
+    .msg.error::before {
+      position: absolute;
+      top: 12px;
+      left: 14px;
+      width: 22px;
+      height: 22px;
+      box-sizing: border-box;
+      border: 2px solid currentColor;
+      border-radius: 50%;
+      display: grid;
+      place-items: center;
+      font-size: 14px;
+      font-weight: 700;
+      line-height: 1;
+    }
+
+    .msg.success::before {
+      content: "\2713";
+      color: #4ade80;
+    }
+
+    .msg.error::before {
+      content: "!";
+      color: #f87171;
     }
 
     .cars {

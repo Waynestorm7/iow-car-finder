@@ -730,6 +730,87 @@
       }
     }
   </style>
+
+  <style>
+    #iowDialog {
+      box-sizing: border-box;
+      width: calc(100% - 32px);
+      max-width: 420px;
+      max-height: 85vh;
+      overflow-y: auto;
+      margin: auto;
+      padding: 22px 20px;
+      background: #07111d;
+      color: #ffffff;
+      border: 1px solid rgba(255, 255, 255, .12);
+      border-radius: 18px;
+      text-align: center;
+      box-shadow: 0 20px 60px rgba(0, 0, 0, .3);
+    }
+
+    #iowDialog::backdrop {
+      background: rgba(7, 17, 29, .65);
+    }
+
+    #iowDialog .iow-dialog-icon {
+      width: 44px;
+      height: 44px;
+      margin: 0 auto 14px;
+      border: 2px solid currentColor;
+      border-radius: 50%;
+      display: grid;
+      place-items: center;
+      font-size: 24px;
+      font-weight: 700;
+      color: #4ade80;
+    }
+
+    #iowDialog[data-type="error"] .iow-dialog-icon {
+      color: #f87171;
+    }
+
+    #iowDialog h2 {
+      margin: 0 0 10px;
+      color: #ffffff;
+      font-size: 20px;
+    }
+
+    #iowDialog p {
+      margin: 0 0 16px;
+      color: #e5e7eb;
+      font-size: 15px;
+      line-height: 1.6;
+      overflow-wrap: anywhere;
+    }
+
+    #iowDialog form {
+      display: block;
+      margin: 0;
+      padding: 0;
+      background: transparent;
+      border: 0;
+      box-shadow: none;
+    }
+
+    #iowDialog .iow-dialog-button {
+      width: 100%;
+      margin: 0;
+      padding: 12px 20px;
+      background: #e67e22;
+      color: #07111d;
+      border: 0;
+      border-radius: 10px;
+      font-size: 16px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    #iowDialog .iow-dialog-button:focus-visible {
+      outline: 2px solid #ffffff;
+      outline-offset: 4px;
+    }
+  </style>
+
 </head>
 
 <body>
@@ -889,21 +970,68 @@
         const data = await res.json();
 
         if (!res.ok || !data.success) {
-          alert(data.message || "Could not send application.");
+          await showIowAlert(
+            "error",
+            "Application not sent",
+            data.message || "Could not send application."
+          );
           return;
         }
 
-        alert("Thanks — your application has been received. We’ll review it and contact you about the next steps.");
+        await showIowAlert(
+          "success",
+          "Application received",
+          "Thank you for applying to join IOW Car Finder. We'll review your application and notify you once it has been processed."
+        );
+
         garageForm.reset();
 
       } catch (err) {
-        alert("Could not send application. Please try again.");
+        await showIowAlert(
+          "error",
+          "Application not sent",
+          "Could not send your application. Please try again."
+        );
       } finally {
         submitBtn.disabled = false;
         submitBtn.textContent = "Send details";
       }
     });
   </script>
+
+  <dialog id="iowDialog" class="iow-dialog" aria-labelledby="iowDialogTitle" aria-describedby="iowDialogText">
+
+    <div id="iowDialogIcon" class="iow-dialog-icon" aria-hidden="true"></div>
+
+    <h2 id="iowDialogTitle"></h2>
+    <p id="iowDialogText"></p>
+
+    <form method="dialog">
+      <button class="iow-dialog-button" autofocus>OK</button>
+    </form>
+
+  </dialog>
+
+  <script>
+
+    function showIowAlert(type, title, message) {
+      const dialog = document.getElementById("iowDialog");
+
+      dialog.dataset.type = type;
+      document.getElementById("iowDialogTitle").textContent = title;
+      document.getElementById("iowDialogText").textContent = message;
+
+      document.getElementById("iowDialogIcon").textContent =
+        type === "success" ? "\u2713" : "!";
+
+      return new Promise(resolve => {
+        dialog.addEventListener("close", resolve, { once: true });
+        dialog.showModal();
+      });
+    }
+
+  </script>
+
 </body>
 
 </html>
