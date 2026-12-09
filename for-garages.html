@@ -730,6 +730,10 @@
       }
     }
   </style>
+
+  <link rel="stylesheet" href="/iow-dialog.css">
+  <script src="/iow-dialog.js"></script>
+
 </head>
 
 <body>
@@ -889,21 +893,37 @@
         const data = await res.json();
 
         if (!res.ok || !data.success) {
-          alert(data.message || "Could not send application.");
+          await showIowAlert(
+            "error",
+            "Application not sent",
+            data.message || "Could not send application."
+          );
           return;
         }
 
-        alert("Thanks — your application has been received. We’ll review it and contact you about the next steps.");
+        await showIowAlert(
+          "success",
+          "Application received",
+          "Thank you for applying to join IOW Car Finder. We'll review your application and notify you once it has been processed."
+        );
+
         garageForm.reset();
 
       } catch (err) {
-        alert("Could not send application. Please try again.");
+        await showIowAlert(
+          "error",
+          "Application not sent",
+          "Could not send your application. Please try again."
+        );
       } finally {
         submitBtn.disabled = false;
         submitBtn.textContent = "Send details";
       }
     });
   </script>
+
+
+
 </body>
 
 </html>
