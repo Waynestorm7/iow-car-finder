@@ -1166,6 +1166,8 @@
       }
     }
   </style>
+  <link rel="stylesheet" href="/iow-dialog.css">
+  <script src="/iow-dialog.js"></script>
 </head>
 
 <body>
@@ -1512,7 +1514,7 @@
       if (error || !data) {
         console.error("Garage lookup failed:", error);
 
-        alert("Your garage application is still waiting for approval.");
+        await showIowAlert("error", "Application pending", "Your garage application is still waiting for approval.");
 
         await supabaseClient.auth.signOut();
 
@@ -1849,9 +1851,9 @@
         garageLogoUrlInput.value = logoUrl;
         renderGarageLogoPreview();
 
-        alert("Logo uploaded. Click Save Profile to save it.");
+        await showIowAlert("success", "Logo uploaded", "Click Save Profile to save it.");
       } catch (e) {
-        alert(e.message || "Logo upload failed.");
+        await showIowAlert("error", "Logo upload failed", e.message || "Please try again.");
       } finally {
         saveGarageBtn.disabled = false;
         saveGarageBtn.textContent = "Save Profile";
@@ -1875,9 +1877,9 @@
         garageBannerUrlInput.value = bannerUrl;
         renderGarageBannerPreview();
 
-        alert("Banner uploaded. Click Save Profile to save it.");
+        await showIowAlert("success", "Banner uploaded", "Click Save Profile to save it.");
       } catch (e) {
-        alert(e.message || "Banner upload failed.");
+        await showIowAlert("error", "Banner upload failed", e.message || "Please try again.");
       } finally {
         saveGarageBtn.disabled = false;
         saveGarageBtn.textContent = "Save Profile";
@@ -1997,62 +1999,67 @@ ${car.mileage || car.colour ? `
           `;
 
           const statusBtns = row.querySelectorAll(".btnStatus");
+          let vehicleActionPending = false;
 
           statusBtns.forEach((btn) => {
             btn.addEventListener("click", async () => {
-              const newStatus = btn.dataset.status;
-
-              if (!newStatus) return;
-
-              if (!confirm(`Change "${car.name}" to ${newStatus.toUpperCase()}?`)) {
-                return;
-              }
-
-              const originalButtonText = btn.textContent;
-
-              btn.disabled = true;
-              btn.textContent = "Saving…";
-
+              if (vehicleActionPending || btn.disabled || !row.isConnected) return;
+              vehicleActionPending = true;
               try {
-                const { data } = await supabaseClient.auth.getSession();
+                const newStatus = btn.dataset.status;
 
-                const resp = await fetch("/cars-status", {
-                  method: "POST",
-                  headers: {
-                    "Content-Type": "application/json",
-                    Authorization: `Bearer ${data.session.access_token}`
-                  },
+                if (!newStatus) return;
 
-                  body: JSON.stringify({
-                    id: car.id,
-                    status: newStatus
-                  })
-                });
-
-                const result = await resp.json().catch(() => null);
-
-                if (!resp.ok || !result || !result.success) {
-                  alert(
-                    result?.message || "Could not update status."
-                  );
-
-                  btn.disabled = false;
-                  btn.textContent = originalButtonText;
+                if (!(await showIowConfirm("warning", "Change vehicle status?", `Mark "${car.name}" as ${newStatus.toUpperCase()}?`, "Confirm")) || !row.isConnected || btn.disabled) {
                   return;
                 }
 
-                showMsg(
-                  "success",
-                  `Status updated to ${newStatus}.`
-                );
+                const originalButtonText = btn.textContent;
 
-                renderCars();
+                btn.disabled = true;
+                btn.textContent = "Saving…";
 
-              } catch {
-                showMsg("error", "Network error.");
+                try {
+                  const { data } = await supabaseClient.auth.getSession();
 
-                btn.disabled = false;
-                btn.textContent = originalButtonText;
+                  const resp = await fetch("/cars-status", {
+                    method: "POST",
+                    headers: {
+                      "Content-Type": "application/json",
+                      Authorization: `Bearer ${data.session.access_token}`
+                    },
+
+                    body: JSON.stringify({
+                      id: car.id,
+                      status: newStatus
+                    })
+                  });
+
+                  const result = await resp.json().catch(() => null);
+
+                  if (!resp.ok || !result || !result.success) {
+                    await showIowAlert("error", "Could not update status", result?.message || "Please try again.");
+
+                    btn.disabled = false;
+                    btn.textContent = originalButtonText;
+                    return;
+                  }
+
+                  showMsg(
+                    "success",
+                    `Status updated to ${newStatus}.`
+                  );
+
+                  await renderCars();
+
+                } catch {
+                  showMsg("error", "Network error.");
+
+                  btn.disabled = false;
+                  btn.textContent = originalButtonText;
+                }
+              } finally {
+                vehicleActionPending = false;
               }
             });
           });
@@ -2112,35 +2119,41 @@ ${car.mileage || car.colour ? `
           });
 
           delBtn.addEventListener("click", async () => {
-            if (!confirm(`Delete "${car.name}"?`)) return;
-
-            delBtn.disabled = true;
-            delBtn.textContent = "Deleting…";
-
+            if (vehicleActionPending || delBtn.disabled || !row.isConnected) return;
+            vehicleActionPending = true;
             try {
-              const { data } = await supabaseClient.auth.getSession();
+              if (!(await showIowConfirm("danger", "Delete vehicle?", `Delete "${car.name}"? This action cannot be undone.`, "Delete")) || !row.isConnected || delBtn.disabled) return;
 
-              const resp = await fetch("/my-cars?id=" + encodeURIComponent(car.id || ""), {
-                method: "DELETE",
-                headers: {
-                  Authorization: `Bearer ${data.session.access_token}`
+              delBtn.disabled = true;
+              delBtn.textContent = "Deleting…";
+
+              try {
+                const { data } = await supabaseClient.auth.getSession();
+
+                const resp = await fetch("/my-cars?id=" + encodeURIComponent(car.id || ""), {
+                  method: "DELETE",
+                  headers: {
+                    Authorization: `Bearer ${data.session.access_token}`
+                  }
+                });
+
+                const result = await resp.json().catch(() => null);
+                if (!resp.ok || !result || !result.success) {
+                  showMsg("error", (result && result.message) ? result.message : "Delete failed.");
+                  delBtn.disabled = false;
+                  delBtn.textContent = "Delete";
+                  return;
                 }
-              });
 
-              const result = await resp.json().catch(() => null);
-              if (!resp.ok || !result || !result.success) {
-                showMsg("error", (result && result.message) ? result.message : "Delete failed.");
+                showMsg("success", "Car deleted.");
+                await renderCars();
+              } catch {
+                showMsg("error", "Delete failed (network error).");
                 delBtn.disabled = false;
                 delBtn.textContent = "Delete";
-                return;
               }
-
-              showMsg("success", "Car deleted.");
-              renderCars();
-            } catch {
-              showMsg("error", "Delete failed (network error).");
-              delBtn.disabled = false;
-              delBtn.textContent = "Delete";
+            } finally {
+              vehicleActionPending = false;
             }
           });
 
@@ -2257,14 +2270,15 @@ ${car.mileage || car.colour ? `
         const result = await res.json().catch(() => null);
 
         if (!res.ok || !result || !result.success) {
-          showMsg("error", (result && result.message) ? result.message : "Save failed.");
+          await showIowAlert("error", "Could not save vehicle", result?.message || "Please try again.");
           addBtn.disabled = false;
-          addBtn.textContent = "Add Vehicle";
+          addBtn.textContent = editingCar ? "Save Changes" : "Add Vehicle";
           return;
         }
-        showMsg(
+        await showIowAlert(
           "success",
-          editingCar ? "Car updated successfully!" : "Car added successfully!"
+          editingCar ? "Vehicle updated" : "Vehicle added",
+          editingCar ? "Your vehicle has been updated successfully." : "Your vehicle has been added successfully."
         );
 
 
@@ -2306,7 +2320,7 @@ ${car.mileage || car.colour ? `
 
         renderCars();
       } catch {
-        showMsg("error", "Save failed (network error).");
+        await showIowAlert("error", "Could not confirm vehicle save", "Please check My Cars before trying again.");
         addBtn.disabled = false;
         addBtn.textContent = editingCar ? "Save Changes" : "Add Vehicle";
       }
@@ -2561,13 +2575,13 @@ ${car.mileage || car.colour ? `
         const result = await res.json().catch(() => null);
 
         if (!res.ok || !result || !result.success) {
-          alert(result?.message || "Could not save profile.");
+          await showIowAlert("error", "Could not save profile", result?.message || "Please try again.");
           return;
         }
 
-        alert("Garage profile saved.");
+        await showIowAlert("success", "Profile saved", "Your garage profile has been saved successfully.");
       } catch {
-        alert("Network error saving profile.");
+        await showIowAlert("error", "Could not save profile", "Network error saving profile. Please try again.");
       }
     });
 

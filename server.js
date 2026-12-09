@@ -3006,6 +3006,13 @@ const server = http.createServer(async (req, res) => {
   if (req.method === "GET" && pathname === "/header.html") {
     return serveFile(res, path.join(__dirname, "public", "header.html"));
   }
+  if (req.method === "GET" && pathname === "/iow-dialog.css") {
+    return serveFile(res, path.join(__dirname, "public", "iow-dialog.css"));
+  }
+  if (req.method === "GET" && pathname === "/iow-dialog.js") {
+    return serveFile(res, path.join(__dirname, "public", "iow-dialog.js"));
+  }
+
   if (req.method === "GET" && pathname === "/cookie-consent.js") {
     return serveFile(res, path.join(__dirname, "public", "cookie-consent.js"));
   }
