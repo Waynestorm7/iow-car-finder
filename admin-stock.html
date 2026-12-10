@@ -658,7 +658,7 @@
     photoInput.addEventListener("change", () => {
       photoPreview.innerHTML = "";
 
-      const files = Array.from(photoInput.files || []).slice(0, 30);
+      const files = Array.from(photoInput.files || []).slice(0, 100);
 
       files.forEach(file => {
         const img = document.createElement("img");
@@ -1025,13 +1025,13 @@
       hideMessage(formMessage);
 
       const garageId = garageSelect.value;
-      const files = Array.from(photoInput.files || []).slice(0, 30);
+      const files = Array.from(photoInput.files || []).slice(0, 100);
       const isEditing = Boolean(editingCarId);
 
-      if (photoInput.files.length > 30) {
+      if (photoInput.files.length > 100) {
         showMessage(
           formMessage,
-          "Please select no more than 30 photos.",
+          "Please select no more than 100 photos.",
           "bad"
         );
         return;
