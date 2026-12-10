@@ -712,6 +712,54 @@
       max-width: 720px;
     }
 
+    .photoCard img[draggable="true"] {
+      cursor: grab;
+    }
+
+    .photoCard img[draggable="true"]:active {
+      cursor: grabbing;
+    }
+
+    .photoCard.photoDropTarget {
+      outline: 2px solid #e67e22;
+      outline-offset: 3px;
+      border-radius: 10px;
+    }
+
+    .photoCard {
+      min-width: 0;
+    }
+
+    .photoControls {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 5px;
+      margin-top: 8px;
+    }
+
+    .photoControls button {
+      min-height: 44px;
+      min-width: 0;
+      padding: 6px;
+      border: 1px solid #d7dee8;
+      border-radius: 8px;
+      background: #f8fafc;
+      color: #07111d;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .photoControls button:disabled {
+      opacity: .35;
+      cursor: default;
+    }
+
+    .photoControls .setCoverBtn {
+      grid-column: 1 / -1;
+      font-size: 12px;
+    }
+
     .photoThumb {
       position: relative;
       height: 92px;
@@ -1678,7 +1726,31 @@
   `;
     }
 
+    function moveEditablePhoto(fromIndex, toIndex) {
+      if (addBtn.disabled || photoFilesInput.disabled) return false;
+
+      if (!Number.isInteger(fromIndex) || !Number.isInteger(toIndex)) return false;
+      if (fromIndex < 0 || fromIndex >= uploadedPhotoUrls.length) return false;
+      if (toIndex < 0 || toIndex >= uploadedPhotoUrls.length) return false;
+      if (fromIndex === toIndex) return false;
+
+      const [photo] = uploadedPhotoUrls.splice(fromIndex, 1);
+      uploadedPhotoUrls.splice(toIndex, 0, photo);
+
+      renderEditablePhotos();
+      return true;
+    }
+
     function renderEditablePhotos() {
+      let draggedPhotoIndex = null;
+      let dropTarget = null;
+
+      function clearDropTarget() {
+        if (dropTarget) {
+          dropTarget.classList.remove("photoDropTarget");
+          dropTarget = null;
+        }
+      }
       currentPhotos.innerHTML = "";
 
       uploadedPhotoUrls.forEach((url, index) => {
@@ -1696,6 +1768,7 @@
         removeBtn.setAttribute("aria-label", "Remove photo");
 
         removeBtn.addEventListener("click", () => {
+          if (addBtn.disabled || photoFilesInput.disabled) return;
           uploadedPhotoUrls.splice(index, 1);
           renderEditablePhotos();
         });
@@ -1709,7 +1782,100 @@
 
         wrap.appendChild(img);
         wrap.appendChild(removeBtn);
-        currentPhotos.appendChild(wrap);
+        const card = document.createElement("div");
+        card.className = "photoCard";
+        card.tabIndex = -1;
+        card.appendChild(wrap);
+
+        img.draggable = uploadedPhotoUrls.length > 1;
+
+        img.addEventListener("dragstart", event => {
+          if (addBtn.disabled || photoFilesInput.disabled ||
+              !card.isConnected || !event.dataTransfer) {
+            event.preventDefault();
+            return;
+          }
+
+          draggedPhotoIndex = index;
+          event.dataTransfer.effectAllowed = "move";
+          event.dataTransfer.setData("text/plain", String(index));
+        });
+
+        card.addEventListener("dragover", event => {
+          if (draggedPhotoIndex === null ||
+              addBtn.disabled || photoFilesInput.disabled) return;
+
+          event.preventDefault();
+
+          if (dropTarget !== card) clearDropTarget();
+
+          if (draggedPhotoIndex !== index) {
+            event.dataTransfer.dropEffect = "move";
+            dropTarget = card;
+            card.classList.add("photoDropTarget");
+          } else {
+            event.dataTransfer.dropEffect = "none";
+          }
+        });
+
+        card.addEventListener("dragleave", event => {
+          if (dropTarget === card &&
+              !card.contains(event.relatedTarget)) {
+            clearDropTarget();
+          }
+        });
+
+        card.addEventListener("drop", event => {
+          if (draggedPhotoIndex === null) return;
+
+          event.preventDefault();
+
+          const fromIndex = draggedPhotoIndex;
+          draggedPhotoIndex = null;
+          clearDropTarget();
+
+          if (card.isConnected) {
+            moveEditablePhoto(fromIndex, index);
+          }
+        });
+
+        img.addEventListener("dragend", () => {
+          draggedPhotoIndex = null;
+          clearDropTarget();
+        });
+
+        const controls = document.createElement("div");
+        controls.className = "photoControls";
+
+        function makeButton(text, label, target) {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.textContent = text;
+          btn.setAttribute("aria-label", label);
+          btn.title = label;
+          btn.disabled = target < 0 ||
+            target >= uploadedPhotoUrls.length ||
+            target === index;
+
+          btn.addEventListener("click", () => {
+            if (!card.isConnected) return;
+            if (moveEditablePhoto(index, target)) {
+              currentPhotos.children[target]?.focus();
+            }
+          });
+
+          return btn;
+        }
+
+        controls.appendChild(makeButton("\u2190", "Move photo earlier", index - 1));
+        controls.appendChild(makeButton("\u2192", "Move photo later", index + 1));
+
+        const coverBtn = makeButton("Set as cover", "Set as cover photo", 0);
+        coverBtn.className = "setCoverBtn";
+        controls.appendChild(coverBtn);
+
+        card.appendChild(controls);
+        currentPhotos.appendChild(card);
       });
     }
 
