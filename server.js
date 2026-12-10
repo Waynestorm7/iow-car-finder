@@ -2029,6 +2029,10 @@ const server = http.createServer(async (req, res) => {
     data.price = price;
     const photos = Array.isArray(data.photos) ? data.photos.filter(Boolean) : [];
 
+    if (Array.isArray(data.photos) && data.photos.length > 100) {
+      return sendJson(res, 400, { success: false, message: "Maximum 100 photos per vehicle." });
+    }
+
     if (!name) return sendJson(res, 400, { success: false, message: "Missing name" });
     if (!Number.isInteger(year)) return sendJson(res, 400, { success: false, message: "Year must be integer" });
     if (!Number.isFinite(price) || price <= 0) return sendJson(res, 400, { success: false, message: "Price must be > 0" });
@@ -2089,6 +2093,10 @@ const server = http.createServer(async (req, res) => {
       });
     }
 
+    if (Array.isArray(data.photos) && data.photos.length > 100) {
+      return sendJson(res, 400, { success: false, message: "Maximum 100 photos per vehicle." });
+    }
+
     data.id = carId;
 
     try {
@@ -2138,6 +2146,10 @@ const server = http.createServer(async (req, res) => {
     const price = Number(String(data.price).replace(/[£,\s.]/g, ""));
     data.price = price;
     const photos = Array.isArray(data.photos) ? data.photos.filter(Boolean) : [];
+
+    if (Array.isArray(data.photos) && data.photos.length > 100) {
+      return sendJson(res, 400, { success: false, message: "Maximum 100 photos per vehicle." });
+    }
 
     if (!name || !garageId) return sendJson(res, 400, { success: false, message: "Missing name/garageId" });
     if (!Number.isInteger(year)) return sendJson(res, 400, { success: false, message: "Year must be integer" });
@@ -2684,6 +2696,10 @@ const server = http.createServer(async (req, res) => {
     const year = Number(data.year);
     const price = Number(String(data.price).replace(/[£,\s.]/g, ""));
     const photos = Array.isArray(data.photos) ? data.photos.filter(Boolean) : [];
+
+    if (Array.isArray(data.photos) && data.photos.length > 100) {
+      return sendJson(res, 400, { success: false, message: "Maximum 100 photos per vehicle." });
+    }
 
     if (!id) {
       return sendJson(res, 400, {

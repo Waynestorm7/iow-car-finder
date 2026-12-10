@@ -1490,7 +1490,7 @@
             encodeURIComponent("Report listing: " + (car.name || "Unknown car"));
         }
 
-        const MAX_PHOTOS = 30;
+        const MAX_PHOTOS = 100;
 
         let rawPhotos = (Array.isArray(car.photos) ? car.photos : [])
           .map(p => String(p || "").trim())

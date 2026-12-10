@@ -1270,7 +1270,7 @@
 
           <div id="currentPhotos" class="photoGrid"></div>
 
-          <div class="small">Select up to 30 photos.</div>
+          <div class="small">Select up to 100 photos.</div>
 
         </div>
 
@@ -1802,10 +1802,10 @@
 
       try {
         const files = Array.from(photoFilesInput.files);
-        const remaining = 30 - uploadedPhotoUrls.length;
+        const remaining = Math.max(0, 100 - uploadedPhotoUrls.length);
 
         if (files.length > remaining) {
-          showMsg("error", `You can add ${remaining} more photo(s). Maximum 30 per vehicle.`);
+          showMsg("error", `You can add ${remaining} more photo(s). Maximum 100 per vehicle.`);
           return;
         }
 
@@ -2186,6 +2186,10 @@ ${car.mileage || car.colour ? `
           : pasted.length
             ? pasted
             : [];
+
+      if (photos.length > 100 || (!photos.length && photoFilesInput.files && photoFilesInput.files.length > 100)) {
+        return showMsg("error", "Maximum 100 photos per vehicle.");
+      }
 
       // If files are selected but not uploaded yet, upload them now
       if (!photos.length && photoFilesInput.files && photoFilesInput.files.length) {
