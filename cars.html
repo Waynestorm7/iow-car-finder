@@ -1162,7 +1162,7 @@
     }
 
     async function fetchCars() {
-      const tryUrls = ["/cars", "/cars-data", "/cars.json"];
+      const tryUrls = ["/cars?view=summary", "/cars", "/cars-data", "/cars.json"];
       for (const u of tryUrls) {
         try {
           const res = await fetch(u, { cache: "no-store" });
