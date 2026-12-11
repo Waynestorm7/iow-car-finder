@@ -1248,6 +1248,32 @@ const server = http.createServer(async (req, res) => {
             garageMap.get(String(car.garageId)) || null
         }));
 
+      if (urlObj.searchParams.get("view") === "summary") {
+        const summaries = cars.map(car => ({
+          id: car.id,
+          name: car.name,
+          year: car.year,
+          price: car.price,
+          previousPrice: car.previousPrice,
+          priceReducedAt: car.priceReducedAt,
+          garageId: car.garageId,
+          garageName: car.garageName,
+          photo: car.photo,
+          mileage: car.mileage,
+          fuel: car.fuel,
+          transmission: car.transmission,
+          engine: car.engine,
+          colour: car.colour,
+          highlight: car.highlight,
+          createdAt: car.createdAt,
+          status: car.status,
+          sold: car.sold,
+          soldDate: car.soldDate
+        }));
+
+        return sendJson(res, 200, summaries);
+      }
+
       return sendJson(res, 200, cars);
     } catch (e) {
       console.error("GET /cars error:", e);
