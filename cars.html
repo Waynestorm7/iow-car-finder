@@ -969,6 +969,45 @@
         font-size: .82rem;
       }
     }
+    #shuffleCarsBtn {
+      grid-column: 1 / -1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 9px;
+      width: 100%;
+      min-height: 44px;
+      background: #07111d;
+      color: #fff;
+      font-size: 15px;
+      font-weight: 850;
+      white-space: nowrap;
+    }
+
+    #shuffleCarsBtn svg {
+      color: var(--accent);
+      flex-shrink: 0;
+    }
+
+    #shuffleCarsBtn:hover {
+      background: #07111d;
+      border-color: var(--accent);
+    }
+
+    #shuffleCarsBtn:disabled {
+      cursor: default;
+      transform: none;
+    }
+
+    @media (min-width: 981px) {
+      #shuffleCarsBtn {
+        grid-column: 3;
+        grid-row: 1;
+        min-height: 48px;
+        width: auto;
+      }
+    }
+
   </style>
 </head>
 
@@ -1006,6 +1045,7 @@
 
           <select id="sortBox">
             <option value="recent">Sort: Recent listings</option>
+            <option value="shuffled">Sort: Shuffled listings</option>
             <option value="price-asc">Price: Low → High</option>
             <option value="price-desc">Price: High → Low</option>
             <option value="year-desc">Year: Newest</option>
@@ -1013,6 +1053,17 @@
           </select>
 
           <button id="toggleFilters" class="btn ghost" aria-expanded="false" type="button">Filters</button>
+
+          <button id="shuffleCarsBtn" class="btn" type="button" disabled>
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M2 18h2.5c6 0 7-12 13-12H22"/>
+              <path d="m18 2 4 4-4 4"/>
+              <path d="M2 6h2.5c2.5 0 4.2 2.1 5.5 4.5"/>
+              <path d="M14 15c1.2 1.8 2.4 3 4.5 3H22"/>
+              <path d="m18 14 4 4-4 4"/>
+            </svg>
+            Shuffle cars
+          </button>
         </div>
 
         <div class="filtersAdvanced">
@@ -1130,6 +1181,29 @@
     }
 
     let ALL = [];
+    let shuffledIds = null;
+
+    function isShuffleEligible(car) {
+      return safeText(car.id) !== "" &&
+        norm(car.status) === "available" &&
+        car.sold !== true &&
+        car.hidden !== true &&
+        car.isHidden !== true &&
+        car.is_hidden !== true;
+    }
+
+    function buildShuffleOrder() {
+      const ids = [...new Set(
+        ALL.filter(isShuffleEligible).map(car => safeText(car.id))
+      )];
+
+      for (let i = ids.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [ids[i], ids[j]] = [ids[j], ids[i]];
+      }
+
+      shuffledIds = ids;
+    }
 
     function fillDropdowns(cars) {
       const fuelBox = document.getElementById("fuelBox");
@@ -1298,7 +1372,19 @@ ${listedText ? `
       if (gear) filtered = filtered.filter(c => norm(c.transmission) === gear);
       if (maxPrice > 0) filtered = filtered.filter(c => Number(c.price) <= maxPrice);
 
-      if (sort === "price-asc") {
+      if (sort === "shuffled") {
+        if (!shuffledIds) buildShuffleOrder();
+
+        const matching = new Map(
+          filtered.filter(isShuffleEligible)
+            .map(car => [safeText(car.id), car])
+        );
+
+        filtered = shuffledIds
+          .map(id => matching.get(id))
+          .filter(Boolean);
+
+      } else if (sort === "price-asc") {
         filtered.sort((a, b) => (Number(a.price) || 0) - (Number(b.price) || 0));
       } else if (sort === "price-desc") {
         filtered.sort((a, b) => (Number(b.price) || 0) - (Number(a.price) || 0));
@@ -1441,7 +1527,24 @@ ${listedText ? `
       const gearBox = document.getElementById("gearBox");
       const maxPriceBox = document.getElementById("maxPriceBox");
 
-      if (sortBox) sortBox.addEventListener("change", applyFilters);
+      if (sortBox) {
+        sortBox.addEventListener("change", () => {
+          if (sortBox.value === "shuffled") buildShuffleOrder();
+          applyFilters();
+        });
+      }
+
+      const shuffleBtn = document.getElementById("shuffleCarsBtn");
+
+      if (shuffleBtn && sortBox) {
+        shuffleBtn.addEventListener("click", () => {
+          buildShuffleOrder();
+          sortBox.value = "shuffled";
+          applyFilters();
+        });
+
+        shuffleBtn.disabled = false;
+      }
       if (fuelBox) fuelBox.addEventListener("change", applyFilters);
       if (gearBox) gearBox.addEventListener("change", applyFilters);
       if (maxPriceBox) maxPriceBox.addEventListener("change", applyFilters);
