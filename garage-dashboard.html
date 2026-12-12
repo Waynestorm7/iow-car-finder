@@ -2115,14 +2115,15 @@
         cars.forEach(car => {
 
           const photos = Array.isArray(car.photos) ? car.photos : [];
-          const cover = photos[0] || car.photo || "/images/garage-placeholder.webp";
+          const fallback = String(car.status || "").toLowerCase() === "sold" ? "/images/sold-photo-placeholder.svg" : "/images/garage-placeholder.webp";
+          const cover = photos[0] || car.photo || fallback;
 
           const row = document.createElement("div");
           row.className = "carRow";
 
           row.innerHTML = `
             <div class="left">
-              <img class="preview" src="${escapeText(cover)}" alt="car" onerror="this.src='/images/garage-placeholder.webp'">
+              <img class="preview" src="${escapeText(cover)}" alt="car" onerror="this.onerror=null;this.src='${fallback}'">
               <div style="min-width:0;">
                 <div class="name">
  ${escapeText(car.name || "Untitled")}

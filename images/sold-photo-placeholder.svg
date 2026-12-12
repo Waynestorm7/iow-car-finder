@@ -1,0 +1,5 @@
+﻿<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 280 200">
+  <rect width="280" height="200" rx="20" fill="#07111d"/>
+  <text x="140" y="92" text-anchor="middle" font-family="Arial,sans-serif" font-size="58" font-weight="bold" fill="#e67e22">SOLD</text>
+  <text x="140" y="132" text-anchor="middle" font-family="Arial,sans-serif" font-size="25" fill="#ffffff">Photo unavailable</text>
+</svg>
