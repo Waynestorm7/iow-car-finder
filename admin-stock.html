@@ -849,11 +849,12 @@
         const status = String(car.status || "available").toLowerCase();
         const statusClass = status === "reserved" ? "reserved" : status === "sold" ? "sold" : "";
 
-        const img = car.photo || (Array.isArray(car.photos) && car.photos[0]) || "/images/hero.png";
+        const fallback = status === "sold" ? "/images/sold-photo-placeholder.svg" : "/images/garage-placeholder.webp";
+        const img = car.photo || (Array.isArray(car.photos) && car.photos[0]) || fallback;
 
         return `
       <div class="carItem">
-        <img src="${escapeText(img)}" alt="Car photo">
+        <img src="${escapeText(img)}" alt="Car photo" onerror="this.onerror=null;this.src='${fallback}'">
 
         <div>
           <div class="carTitle">${escapeText(car.name)}</div>
