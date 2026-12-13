@@ -936,6 +936,7 @@
       } catch (err) {
         console.error(err);
         showMessage(sideMessage, err.message || "Could not update status.", "bad");
+        sideMessage.scrollIntoView({ behavior: "smooth", block: "center" });
       }
     }
 
@@ -1104,6 +1105,15 @@
         return;
       }
 
+      const relist = isEditing && files.length > 0 && (
+        String(editingCar?.status || "").toLowerCase() === "sold" ||
+        editingCar?.sold === true
+      );
+
+      if (relist && !confirm("Save the new photographs and make this SOLD vehicle available again?")) {
+        return;
+      }
+
       addCarBtn.disabled = true;
       addCarBtn.textContent = files.length ? "Uploading photos..." : "Saving vehicle...";
 
@@ -1133,6 +1143,8 @@
           extras: document.getElementById("extras").value,
           photos: urls
         };
+
+        if (relist) payload.relist = true;
 
         const res = await fetch(isEditing ? "/admin-cars" : "/cars", {
           method: isEditing ? "PUT" : "POST",
