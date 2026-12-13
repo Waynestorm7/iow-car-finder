@@ -551,7 +551,7 @@ async function dbUpdateCar(payload, garageId = null) {
 
   let existingQuery = supabase
     .from("cars")
-    .select("price, created_at, previous_price, price_reduced_at")
+    .select("price, created_at, previous_price, price_reduced_at, status, sold, soldDate, photos")
     .eq("id", payload.id);
 
   if (garageId) {
@@ -563,6 +563,55 @@ async function dbUpdateCar(payload, garageId = null) {
 
   if (existingError) throw existingError;
   if (!existingCar) return null;
+
+  const wasSold =
+    String(existingCar.status || "").toLowerCase() === "sold" ||
+    existingCar.sold === true;
+
+  const oldPhotos = Array.isArray(existingCar.photos)
+    ? existingCar.photos
+    : [];
+
+  const newPhotos = Array.isArray(payload.photos)
+    ? payload.photos
+    : [];
+
+  const addingPhotos = newPhotos.some(url => !oldPhotos.includes(url));
+  const relisting = payload.relist === true;
+
+  function relistError(message) {
+    const error = new Error(message);
+    error.code = "RELIST_CONFLICT";
+    throw error;
+  }
+
+  if (relisting) {
+    if (!wasSold) {
+      relistError("Vehicle status has changed. Please refresh and retry.");
+    }
+
+    if (!newPhotos.length || !newPhotos.every(url =>
+      typeof url === "string" && url.trim()
+    )) {
+      relistError("Upload at least one photograph before relisting.");
+    }
+
+    const photoCheck = await checkRelistCover(newPhotos);
+
+    if (photoCheck === "photo-check-unavailable") {
+      relistError("Photographs could not be verified. Please try again shortly.");
+    }
+
+    if (photoCheck !== "ok") {
+      relistError("A working cover photograph is required before relisting.");
+    }
+
+    row.status = "available";
+    row.sold = false;
+    row.soldDate = null;
+  } else if (wasSold && addingPhotos) {
+    relistError("New photographs must be saved together with relisting this SOLD vehicle.");
+  }
 
   const oldPrice = Number(existingCar.price);
   const newPrice = Number(payload.price);
@@ -589,13 +638,25 @@ async function dbUpdateCar(payload, garageId = null) {
     query = query.eq("garage_id", garageId);
   }
 
+  for (const field of ["status", "sold", "soldDate", "photos"]) {
+    const value = existingCar[field];
+
+    query = value == null
+      ? query.is(field, null)
+      : query.eq(field, field === "photos" ? JSON.stringify(value) : value);
+  }
+
   const { data, error } = await query
     .select("id")
     .maybeSingle();
 
   if (error) throw error;
 
-  return data || null;
+  if (!data) {
+    relistError("Vehicle details have changed. Please refresh and retry.");
+  }
+
+  return data;
 }
 
 async function dbDeleteCarByName(name) {
@@ -606,6 +667,110 @@ async function dbDeleteCarByName(name) {
 
   if (error) throw error;
   return count || 0;
+}
+
+async function checkRelistCover(photos) {
+  const cover = Array.isArray(photos)
+    ? photos.filter(Boolean)[0]
+    : null;
+
+  if (typeof cover !== "string" || !cover.trim()) {
+    return "photos-required";
+  }
+
+  let url;
+
+  try {
+    url = new URL(cover);
+  } catch {
+    return "photos-required";
+  }
+
+  if (
+    url.origin !== "https://res.cloudinary.com" ||
+    url.username || url.password ||
+    !url.pathname.startsWith(
+      "/" + process.env.CLOUDINARY_CLOUD_NAME + "/image/upload/"
+    )
+  ) {
+    return "photos-required";
+  }
+
+  try {
+    const response = await fetch(url, {
+      method: "HEAD",
+      redirect: "error",
+      signal: AbortSignal.timeout(5000)
+    });
+
+    if (response.status === 404 || response.status === 410) {
+      return "photos-required";
+    }
+
+    if (!response.ok) return "photo-check-unavailable";
+
+    return /^image\//i.test(
+      response.headers.get("content-type") || ""
+    ) ? "ok" : "photos-required";
+
+  } catch {
+    return "photo-check-unavailable";
+  }
+}
+
+async function dbChangeCarStatus(id, update, garageId = null) {
+  let query = supabase.from("cars").update(update).eq("id", id);
+
+  if (garageId) {
+    query = query.eq("garage_id", garageId);
+  }
+
+  if (update.status !== "sold") {
+    let readQuery = supabase
+      .from("cars")
+      .select("status, sold, photos")
+      .eq("id", id);
+
+    if (garageId) {
+      readQuery = readQuery.eq("garage_id", garageId);
+    }
+
+    const { data: current, error: readError } =
+      await readQuery.maybeSingle();
+
+    if (readError) throw readError;
+    if (!current) return "missing";
+
+    const wasSold =
+      String(current.status || "").toLowerCase() === "sold" ||
+      current.sold === true;
+
+    if (wasSold) {
+      const hasPhotos = Array.isArray(current.photos) &&
+        current.photos.some(url => typeof url === "string" && url.trim());
+
+      if (!hasPhotos) return "photos-required";
+
+      const photoCheck = await checkRelistCover(current.photos);
+      if (photoCheck !== "ok") return photoCheck;
+
+      query = query.eq("photos", JSON.stringify(current.photos));
+    }
+
+    query = current.status == null
+      ? query.is("status", null)
+      : query.eq("status", current.status);
+
+    query = current.sold == null
+      ? query.is("sold", null)
+      : query.eq("sold", current.sold);
+  }
+
+  const { data, error } = await query.select("id").maybeSingle();
+
+  if (error) throw error;
+
+  return data ? "updated" : "changed";
 }
 
 async function dbMarkSoldByName(name) {
@@ -2143,6 +2308,13 @@ const server = http.createServer(async (req, res) => {
       });
 
     } catch (e) {
+      if (e.code === "RELIST_CONFLICT") {
+        return sendJson(res, 409, {
+          success: false,
+          message: e.message
+        });
+      }
+
       console.error("PUT /my-cars error:", e);
 
       return sendJson(res, 500, {
@@ -2321,20 +2493,33 @@ const server = http.createServer(async (req, res) => {
         updatedAt: new Date().toISOString()
       };
 
-      const { data: updatedCar, error } = await supabase
-        .from("cars")
-        .update(update)
-        .eq("id", id)
-        .eq("garage_id", auth.garageId)
-        .select("id")
-        .maybeSingle();
+      const outcome = await dbChangeCarStatus(id, update, auth.garageId);
 
-      if (error) throw error;
+      if (outcome === "photo-check-unavailable") {
+        return sendJson(res, 503, {
+          success: false,
+          message: "Photographs could not be verified. Please try again shortly."
+        });
+      }
 
-      if (!updatedCar) {
+      if (outcome === "photos-required") {
+        return sendJson(res, 409, {
+          success: false,
+          message: "This vehicle no longer has photographs. New photographs are required before relisting."
+        });
+      }
+
+      if (outcome === "missing" || (outcome === "changed" && status === "sold")) {
         return sendJson(res, 404, {
           success: false,
           message: "Car not found"
+        });
+      }
+
+      if (outcome !== "updated") {
+        return sendJson(res, 409, {
+          success: false,
+          message: "Vehicle details have changed. Please refresh and try again."
         });
       }
 
@@ -2671,12 +2856,35 @@ const server = http.createServer(async (req, res) => {
         updatedAt: new Date().toISOString()
       };
 
-      const { error } = await supabase
-        .from("cars")
-        .update(update)
-        .eq("id", id);
+      const outcome = await dbChangeCarStatus(id, update);
 
-      if (error) throw error;
+      if (outcome === "photo-check-unavailable") {
+        return sendJson(res, 503, {
+          success: false,
+          message: "Photographs could not be verified. Please try again shortly."
+        });
+      }
+
+      if (outcome === "photos-required") {
+        return sendJson(res, 409, {
+          success: false,
+          message: "This vehicle no longer has photographs. New photographs are required before relisting."
+        });
+      }
+
+      if (outcome === "missing" || (outcome === "changed" && status === "sold")) {
+        return sendJson(res, 404, {
+          success: false,
+          message: "Car not found"
+        });
+      }
+
+      if (outcome !== "updated") {
+        return sendJson(res, 409, {
+          success: false,
+          message: "Vehicle details have changed. Please refresh and try again."
+        });
+      }
 
       return sendJson(res, 200, {
         success: true,
@@ -2776,6 +2984,13 @@ const server = http.createServer(async (req, res) => {
       });
 
     } catch (e) {
+      if (e.code === "RELIST_CONFLICT") {
+        return sendJson(res, 409, {
+          success: false,
+          message: e.message
+        });
+      }
+
       console.error("PUT /admin-cars error:", e);
 
       return sendJson(res, 500, {

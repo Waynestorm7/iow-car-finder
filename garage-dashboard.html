@@ -2421,10 +2421,40 @@ ${car.mileage || car.colour ? `
       if (description) payload.description = description;
       if (extras) payload.extras = extras;
 
+      const carBeingEdited = editingCar;
+
+      const oldPhotos = Array.isArray(editingCar?.photos)
+        ? editingCar.photos
+        : [];
+
+      const relist = Boolean(editingCar && (
+        String(editingCar.status || "").toLowerCase() === "sold" ||
+        editingCar.sold === true
+      ) && photos.some(url => !oldPhotos.includes(url)));
+
       addBtn.disabled = true;
       addBtn.textContent = "Saving…";
 
       try {
+        if (relist) {
+          payload.photos = [...photos];
+
+          const confirmed = await showIowConfirm(
+            "warning",
+            "Relist SOLD vehicle?",
+            "Save the new photographs and make this vehicle available again?",
+            "Save and relist"
+          );
+
+          if (!confirmed || editingCar !== carBeingEdited) {
+            addBtn.disabled = false;
+            addBtn.textContent = editingCar ? "Save Changes" : "Add Vehicle";
+            return;
+          }
+
+          payload.relist = true;
+        }
+
 
         const { data } = await supabaseClient.auth.getSession();
 
