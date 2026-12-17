@@ -1161,8 +1161,10 @@
       return cloudinaryOptimise(photo, 900, isMilitaryRoad(car));
     }
 
-    async function fetchCars() {
-      const tryUrls = ["/cars?view=summary", "/cars", "/cars-data", "/cars.json"];
+    async function fetchCars(liveOnly = false) {
+      const tryUrls = liveOnly
+        ? ["/cars?view=summary", "/cars"]
+        : ["/cars?view=summary", "/cars", "/cars-data", "/cars.json"];
       for (const u of tryUrls) {
         try {
           const res = await fetch(u, { cache: "no-store" });
@@ -1182,6 +1184,8 @@
 
     let ALL = [];
     let shuffledIds = null;
+    let stockRefreshing = false;
+    let stockRefreshFailed = false;
 
     function isShuffleEligible(car) {
       return safeText(car.id) !== "" &&
@@ -1338,6 +1342,7 @@ ${listedText ? `
     }
 
     function applyFilters() {
+      if (stockRefreshing || stockRefreshFailed) return;
       const search = norm(document.getElementById("searchBox").value);
       const sort = document.getElementById("sortBox").value;
       const fuel = norm(document.getElementById("fuelBox").value);
@@ -1527,24 +1532,101 @@ ${listedText ? `
       const gearBox = document.getElementById("gearBox");
       const maxPriceBox = document.getElementById("maxPriceBox");
 
+      const shuffleBtn = document.getElementById("shuffleCarsBtn");
+      let reshuffleRequested = false;
+
+      async function refreshStock(reshuffle = false) {
+        if (reshuffle) reshuffleRequested = true;
+        if (stockRefreshing) return;
+
+        stockRefreshing = true;
+        if (shuffleBtn) shuffleBtn.disabled = true;
+
+        const grid = document.getElementById("grid");
+        grid.inert = true;
+        grid.style.visibility = "hidden";
+        status.style.display = "block";
+        status.textContent = "Refreshing stock...";
+
+        const countLine = document.getElementById("countLine");
+        if (countLine) countLine.textContent = "Refreshing stock...";
+
+        try {
+          const freshCars = await fetchCars(true);
+          if (!freshCars) throw new Error("Stock refresh failed");
+
+          const selectedFilters = [
+            [fuelBox, fuelBox.value],
+            [gearBox, gearBox.value]
+          ];
+
+          ALL = freshCars;
+          fillDropdowns(ALL);
+
+          for (const [box, value] of selectedFilters) {
+            if (value && !Array.from(box.options).some(o => o.value === value)) {
+              box.add(new Option(value, value));
+            }
+            box.value = value;
+          }
+
+          if (reshuffleRequested) {
+            buildShuffleOrder();
+          } else if (shuffledIds) {
+            const previousOrder = shuffledIds.slice();
+            const previousIds = new Set(previousOrder);
+
+            buildShuffleOrder();
+            const eligibleIds = new Set(shuffledIds);
+
+            shuffledIds = [
+              ...previousOrder.filter(id => eligibleIds.has(id)),
+              ...shuffledIds.filter(id => !previousIds.has(id))
+            ];
+          }
+
+          stockRefreshFailed = false;
+        } catch (error) {
+          stockRefreshFailed = true;
+          document.getElementById("grid").style.display = "none";
+          status.style.display = "block";
+          status.textContent = "Could not refresh cars. Please try again or refresh the page.";
+          if (countLine) countLine.textContent = "Stock refresh failed.";
+        } finally {
+          grid.style.visibility = "";
+          grid.inert = false;
+          stockRefreshing = false;
+          reshuffleRequested = false;
+          if (shuffleBtn) shuffleBtn.disabled = false;
+        }
+
+        if (!stockRefreshFailed) applyFilters();
+      }
+
       if (sortBox) {
         sortBox.addEventListener("change", () => {
-          if (sortBox.value === "shuffled") buildShuffleOrder();
-          applyFilters();
+          if (sortBox.value === "shuffled") {
+            refreshStock(true);
+          } else if (stockRefreshFailed) {
+            refreshStock();
+          } else {
+            applyFilters();
+          }
         });
       }
 
-      const shuffleBtn = document.getElementById("shuffleCarsBtn");
-
       if (shuffleBtn && sortBox) {
         shuffleBtn.addEventListener("click", () => {
-          buildShuffleOrder();
           sortBox.value = "shuffled";
-          applyFilters();
+          refreshStock(true);
         });
 
         shuffleBtn.disabled = false;
       }
+
+      window.addEventListener("pageshow", event => {
+        if (event.persisted) refreshStock();
+      });
       if (fuelBox) fuelBox.addEventListener("change", applyFilters);
       if (gearBox) gearBox.addEventListener("change", applyFilters);
       if (maxPriceBox) maxPriceBox.addEventListener("change", applyFilters);
