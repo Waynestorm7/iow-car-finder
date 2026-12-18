@@ -721,8 +721,8 @@
 
                 display: -webkit-box;
                 -webkit-box-orient: vertical;
-                -webkit-line-clamp: 5;
-                line-clamp: 5;
+                -webkit-line-clamp: 3;
+                line-clamp: 3;
                 overflow: hidden;
             }
 
@@ -765,6 +765,182 @@
                 font-size: 2.1rem;
             }
         }
+        /* Mobile garage profile */
+        .garageIdentity {
+            display: contents;
+        }
+
+        @media (max-width: 600px) {
+            .garageHero {
+                grid-template-columns: minmax(0, 1fr);
+                background: #07111d;
+            }
+
+            .garageHero::before {
+                display: none;
+            }
+
+            main:has(> .garageHero.hasMobileBanner) {
+                padding-top: 0;
+            }
+
+            .garageHero.hasMobileBanner {
+                margin-left: -12px;
+                margin-right: -12px;
+                border-radius: 0 0 24px 24px;
+            }
+
+            .garageHero.hasMobileBanner::before {
+                display: block;
+                position: relative;
+                inset: auto;
+                margin: -20px -16px 0;
+                aspect-ratio: 2 / 1;
+                background-image: var(--garage-mobile-banner);
+                background-size: cover;
+                background-position: center;
+                opacity: 1;
+            }
+
+            .garageIdentity {
+                display: flex;
+                align-items: center;
+                gap: 12px;
+                margin-bottom: 14px;
+            }
+
+            .garageIdentity .garageLogoBox {
+                flex: 0 0 110px;
+                width: 110px;
+                height: 82px;
+                margin: 0;
+                border-radius: 12px;
+                padding: 0;
+                overflow: hidden;
+            }
+
+            .garageIdentity h1 {
+                flex: 1;
+                min-width: 0;
+                font-size: clamp(1.25rem, 5.5vw, 1.75rem);
+                letter-spacing: -.5px;
+                line-height: 1.1;
+                margin: 0;
+                overflow-wrap: anywhere;
+            }
+
+            .garageActions .actionBtn {
+                min-height: 44px;
+                font-size: .86rem;
+                white-space: normal;
+                text-align: center;
+            }
+
+            #garageCallBtn {
+                grid-column: 1 / -1;
+                font-weight: 700;
+            }
+
+            #garageShareBtn {
+                grid-column: auto;
+                min-height: 44px;
+                font-size: .86rem;
+            }
+        }
+        .garageHoursMobile,
+        .garageStockMobile {
+            display: none;
+        }
+
+        @media (max-width: 600px) {
+            .garageHoursDesktop,
+            .garageStockDesktop,
+            .garageHero .stockBox,
+            .stockSection .sectionHead .eyebrow {
+                display: none;
+            }
+
+            .garageHoursMobile,
+            .garageStockMobile {
+                display: block;
+            }
+
+            .garageHoursMobile {
+                background: rgba(255, 255, 255, .12);
+                border: 1px solid rgba(255, 255, 255, .22);
+                border-radius: 12px;
+                color: #fff;
+            }
+
+            .garageHoursMobile summary {
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                min-height: 44px;
+                padding: 10px 12px;
+                cursor: pointer;
+                font-size: .9rem;
+                font-weight: 700;
+                list-style: none;
+            }
+
+            .garageHoursMobile summary::-webkit-details-marker {
+                display: none;
+            }
+
+            .garageHoursMobile summary::after {
+                content: "";
+                width: 8px;
+                height: 8px;
+                border-right: 2px solid currentColor;
+                border-bottom: 2px solid currentColor;
+                transform: rotate(45deg);
+                margin: 0 3px 4px 10px;
+                flex-shrink: 0;
+            }
+
+            .garageHoursMobile[open] summary::after {
+                transform: rotate(225deg);
+                margin-bottom: 0;
+            }
+
+            .garageHoursText {
+                white-space: pre-line;
+                padding: 0 12px 14px;
+                font-size: .88rem;
+                line-height: 1.6;
+                overflow-wrap: anywhere;
+            }
+
+            .garageHoursRow {
+                display: flex;
+                justify-content: space-between;
+                align-items: baseline;
+                gap: 12px;
+                padding: 2px 0;
+            }
+
+            .garageHoursRow span {
+                min-width: 0;
+            }
+
+            .garageHoursRow span:last-child {
+                text-align: right;
+                font-variant-numeric: tabular-nums;
+            }
+
+            #mobileStockCount {
+                color: #c96513;
+            }
+
+            .stockSection .sectionHead h2 {
+                font-size: 1.25rem;
+                overflow-wrap: anywhere;
+            }
+        }
+        .garageIntroToggle[hidden] {
+            display: none;
+        }
     </style>
 </head>
 
@@ -787,8 +963,10 @@
     <main>
         <section class="garageHero">
             <div>
-                <div id="garageLogoBox" class="garageLogoBox" style="display:none;"></div>
-                <h1 id="garageName">Loading garage...</h1>
+                <div class="garageIdentity">
+                    <div id="garageLogoBox" class="garageLogoBox" style="display:none;"></div>
+                    <h1 id="garageName">Loading garage...</h1>
+                </div>
                 <p id="garageIntro" class="garageIntro"></p>
                 <button id="garageIntroToggle" class="garageIntroToggle" type="button">
                     Read more
@@ -810,7 +988,10 @@
             <div class="sectionHead">
                 <div>
                     <div class="eyebrow">Garage listings</div>
-                    <h2>Cars from this garage</h2>
+                    <h2>
+                        <span class="garageStockDesktop">Cars from this garage</span>
+                        <span class="garageStockMobile"><span id="mobileStockName">Cars from this garage</span><span id="mobileStockCount"></span></span>
+                    </h2>
                 </div>
             </div>
 
@@ -1158,6 +1339,12 @@
                 if (garageHero) {
                     const safeBannerUrl = String(bannerUrl).replace(/"/g, "%22");
                     garageHero.style.setProperty("--garage-banner", safeBannerUrl ? `url("${safeBannerUrl}")` : "none");
+
+                    const mobileBannerUrl = cloudinaryOptimise(rawBannerUrl, "f_auto,q_auto,c_limit,w_900");
+                    const safeMobileBannerUrl = String(mobileBannerUrl).replace(/"/g, "%22");
+
+                    garageHero.classList.toggle("hasMobileBanner", Boolean(safeMobileBannerUrl));
+                    garageHero.style.setProperty("--garage-mobile-banner", safeMobileBannerUrl ? `url("${safeMobileBannerUrl}")` : "none");
                 }
 
                 const rawLogoUrl = garage.logo_url || garage.logoUrl || "";
@@ -1182,6 +1369,23 @@
 
                     if (garageIntroToggle) {
                         garageIntroToggle.textContent = "Read more";
+                        garageIntroToggle.setAttribute("aria-controls", "garageIntro");
+                        garageIntroToggle.setAttribute("aria-expanded", "false");
+
+                        function updateIntroToggle() {
+                            if (garageIntro.classList.contains("expanded")) {
+                                garageIntroToggle.hidden = false;
+                                return;
+                            }
+
+                            const collapsedHeight = garageIntro.getBoundingClientRect().height;
+
+                            garageIntro.classList.add("expanded");
+                            const fullHeight = garageIntro.getBoundingClientRect().height;
+                            garageIntro.classList.remove("expanded");
+
+                            garageIntroToggle.hidden = fullHeight <= collapsedHeight + 1;
+                        }
 
                         garageIntroToggle.addEventListener("click", () => {
                             const expanded =
@@ -1189,7 +1393,13 @@
 
                             garageIntroToggle.textContent =
                                 expanded ? "Show less" : "Read more";
+
+                            garageIntroToggle.setAttribute("aria-expanded", String(expanded));
+                            updateIntroToggle();
                         });
+
+                        window.addEventListener("resize", updateIntroToggle);
+                        requestAnimationFrame(updateIntroToggle);
                     }
                 } else {
                     garageIntro.textContent = "";
@@ -1201,6 +1411,11 @@
                 }
 
                 stockCount.textContent = availableCount;
+                document.getElementById("mobileStockName").textContent =
+                    "Stock at " + (garage.name || "this garage");
+                const mobileStockCount = document.getElementById("mobileStockCount");
+                mobileStockCount.textContent = " (" + availableCount + ")";
+                mobileStockCount.setAttribute("aria-label", availableCount + " cars available");
 
                 const metaItems = [];
 
@@ -1247,6 +1462,63 @@
                 garageMeta.innerHTML = metaItems
                     .map(item => `<span class="metaPill">${item}</span>`)
                     .join("");
+
+                const rawOpeningHours = garage.opening_hours || garage.openingHours;
+
+                if (rawOpeningHours) {
+                    garageMeta.lastElementChild.classList.add("garageHoursDesktop");
+
+                    const hoursDetails = document.createElement("details");
+                    hoursDetails.className = "garageHoursMobile";
+                    hoursDetails.innerHTML =
+                        '<summary>Opening hours</summary><div class="garageHoursText"></div>';
+
+                    const hoursBox = hoursDetails.querySelector(".garageHoursText");
+
+                    const hoursLines = String(rawOpeningHours).trim()
+                        .replace(
+                            /(\d|am|pm|closed)[ \t]+(?=(?:Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday)\b)/gi,
+                            "$1\n"
+                        )
+                        .split(/\r\n|\r|\n/)
+                        .map(line => line.trim())
+                        .filter(Boolean);
+
+                    const day = "(?:Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday)";
+                    const dayRange = day + "(?:\\s*(?:[-\\u2013\\u2014]|to)\\s*" + day + ")?";
+                    const dayOnly = new RegExp("^(" + dayRange + ")\\s*:?$", "i");
+                    const dayWithHours = new RegExp("^(" + dayRange + ")\\b(?:\\s*:\\s*|\\s+)(.+)$", "i");
+
+                    for (let i = 0; i < hoursLines.length; i++) {
+                        let line = hoursLines[i];
+                        const separateDay = line.match(dayOnly);
+
+                        if (separateDay && i + 1 < hoursLines.length &&
+                            /^(?:\d|closed\b|open\b|by appointment\b)/i.test(hoursLines[i + 1])) {
+                            line = separateDay[1] + ": " + hoursLines[++i];
+                        }
+
+                        const match = line.match(dayWithHours);
+                        const row = document.createElement("div");
+
+                        if (match) {
+                            row.className = "garageHoursRow";
+                            const dayLabel = document.createElement("span");
+                            const timeLabel = document.createElement("span");
+
+                            dayLabel.textContent = match[1];
+                            timeLabel.textContent = match[2];
+
+                            row.append(dayLabel, timeLabel);
+                        } else {
+                            row.textContent = line;
+                        }
+
+                        hoursBox.appendChild(row);
+                    }
+
+                    garageMeta.appendChild(hoursDetails);
+                }
 
                 const actions = [];
 
