@@ -413,10 +413,10 @@ function mapDbCar(row) {
 // SUPABASE DB FUNCTIONS (CARS)
 // =============================
 
-async function dbListCars() {
+async function dbListCars(countOnly = false) {
   const { data, error } = await supabase
     .from("cars")
-    .select(`
+    .select(countOnly ? "garage_id,status,sold,soldDate" : `
       *,
       garages (
         id,
@@ -1381,7 +1381,8 @@ const server = http.createServer(async (req, res) => {
   // -----------------------------
   if (req.method === "GET" && pathname === "/cars") {
     try {
-      const carsRaw = (await dbListCars()).filter((c) => !soldTooOld(c));
+      const countOnly = urlObj.searchParams.get("view") === "count";
+      const carsRaw = (await dbListCars(countOnly)).filter((c) => !soldTooOld(c));
 
       const garageIds = carsRaw.map(c => c.garageId).filter(Boolean);
       const garages = await dbGetGaragesByIds(garageIds);
@@ -1412,6 +1413,15 @@ const server = http.createServer(async (req, res) => {
           garageName:
             garageMap.get(String(car.garageId)) || null
         }));
+
+      if (countOnly) {
+        const availableCount = cars.filter(car => {
+          const status = String(car.status || "").toLowerCase();
+          return status !== "sold" && status !== "reserved" && car.sold !== true;
+        }).length;
+
+        return sendJson(res, 200, { availableCount });
+      }
 
       if (urlObj.searchParams.get("view") === "summary") {
         const summaries = cars.map(car => ({
