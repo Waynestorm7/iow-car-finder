@@ -391,9 +391,9 @@
       .hero::before {
         background:
           linear-gradient(180deg,
-            rgba(0, 0, 0, .08) 0%,
-            rgba(0, 0, 0, .16) 45%,
-            rgba(0, 0, 0, .55) 100%),
+            rgba(7, 17, 29, .26) 0%,
+            rgba(0, 0, 0, .10) 45%,
+            rgba(0, 0, 0, .40) 100%),
           url("/images/hero-mobile.webp") center 38% / cover no-repeat;
       }
 
@@ -452,7 +452,7 @@
       }
 
       .trustline {
-        margin-top: 240px;
+        margin-top: 280px;
         gap: 8px;
         flex-direction: column;
         align-items: center;
@@ -495,9 +495,9 @@
       .hero::before {
         background:
           linear-gradient(180deg,
-            rgba(0, 0, 0, .02) 0%,
-            rgba(0, 0, 0, .14) 55%,
-            rgba(0, 0, 0, .26) 100%),
+            rgba(7, 17, 29, .28) 0%,
+            rgba(0, 0, 0, .08) 55%,
+            rgba(0, 0, 0, .18) 100%),
           url("/images/hero-desktop.webp") center 72% / cover no-repeat;
       }
 
@@ -582,9 +582,9 @@
       .hero::before {
         background:
           linear-gradient(180deg,
-            rgba(0, 0, 0, .04) 0%,
-            rgba(0, 0, 0, .18) 55%,
-            rgba(0, 0, 0, .32) 100%),
+            rgba(7, 17, 29, .30) 0%,
+            rgba(0, 0, 0, .08) 55%,
+            rgba(0, 0, 0, .20) 100%),
           url("/images/hero-desktop.webp") center 75% / cover no-repeat;
       }
 
@@ -627,6 +627,156 @@
         color: rgba(255, 255, 255, .9);
         font-weight: 600;
         text-shadow: 0 2px 8px rgba(0, 0, 0, .65);
+      }
+    }
+
+    .headline.homeStockCount {
+      width: 100%;
+      max-width: 100%;
+      margin: 18px auto 0;
+      color: #fff;
+      text-align: center;
+      font-size: clamp(1.12rem, 2.25vw, 2rem);
+      font-weight: 600;
+      line-height: 1.25;
+      text-shadow: 0 2px 6px rgba(0, 0, 0, .45);
+      text-wrap: balance;
+    }
+
+    .homeStockCount strong {
+      color: var(--accent);
+      font-size: 1.55em;
+      font-weight: 800;
+      -webkit-text-stroke: .6px rgba(7, 17, 29, .75);
+      paint-order: stroke fill;
+      text-shadow: 0 2px 4px rgba(7, 17, 29, .6);
+    }
+
+    .stockLocation {
+      white-space: nowrap;
+    }
+
+    .homeStockCount ~ .panel {
+      margin-top: 28px;
+    }
+
+    .panel {
+      flex-wrap: nowrap;
+    }
+
+    .panel .cardlink {
+      flex: 0 1 236px;
+      min-width: 0;
+    }
+
+    .panel .card {
+      width: 100%;
+      height: 64px;
+      border-radius: 15px;
+      background: rgba(7, 17, 29, .45);
+      border: 1.5px solid rgba(255, 255, 255, .72);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, .22);
+    }
+
+    .panel .card::before {
+      opacity: 0;
+    }
+
+    .panel .card.primary {
+      background: var(--accent);
+      border-color: rgba(255, 210, 160, .85);
+    }
+
+    .panel .card:hover,
+    .panel .card.primary:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 10px 28px rgba(0, 0, 0, .3);
+    }
+
+    .panel .label {
+      font-size: clamp(.88rem, 1.3vw, 1.16rem);
+      font-weight: 750;
+    }
+
+    .panel .cardlink:focus-visible {
+      outline: 3px solid #fff;
+      outline-offset: 4px;
+      border-radius: 15px;
+    }
+
+    @media (max-width: 560px) {
+      .panel .card {
+        height: 56px;
+      }
+    }
+
+    .trustline {
+      width: fit-content;
+      max-width: 100%;
+      margin-inline: auto;
+      flex-direction: row;
+      align-items: center;
+      flex-wrap: nowrap;
+      gap: 0;
+      padding: 8px 12px;
+      background: rgba(7, 17, 29, .88);
+      border: 1px solid rgba(255, 255, 255, .18);
+      border-radius: 999px;
+      color: #e8edf2;
+      font-size: .86rem;
+    }
+
+    .trustline .tick {
+      min-width: 0;
+      gap: 5px;
+      padding: 0 8px;
+      background: transparent;
+      border: 0;
+      border-radius: 0;
+      box-shadow: none;
+      backdrop-filter: none;
+      -webkit-backdrop-filter: none;
+      font-size: inherit;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+
+    .trustline .tick + .tick {
+      border-left: 1px solid rgba(255, 255, 255, .22);
+    }
+
+    .trustCheck {
+      color: var(--accent);
+      font-weight: 800;
+    }
+
+    .garage-pill {
+      min-width: 0;
+      justify-content: center;
+      padding: 9px 16px;
+      border-radius: 12px;
+      background: rgba(7, 17, 29, .9);
+      border: 1px solid rgba(255, 255, 255, .30);
+      font-size: .9rem;
+      font-weight: 700;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, .18);
+    }
+
+    .garage-pill::before {
+      display: none;
+    }
+
+    @media (max-width: 560px) {
+      .trustline {
+        margin-top: 320px;
+        padding: 8px 6px;
+        font-size: clamp(.69rem, 3.4vw, .8rem);
+      }
+
+      .trustline .tick {
+        padding: 0 6px;
       }
     }
 
@@ -731,18 +881,18 @@
 
       <h1 class="brand"><span>IOW</span> Car Finder</h1>
 
-      <p class="headline">
-        Browse used cars from Isle of Wight garages and contact dealers directly.
+      <p id="homeStockCount" class="headline homeStockCount">
+        Used cars from Isle of Wight garages.
       </p>
 
       <img class="iow-shape" src="/images/iow-outline-glow.svg" alt="" aria-hidden="true">
+
 
       <div class="panel">
         <a class="cardlink" href="/cars-page" aria-label="Browse Cars">
           <div class="card primary">
             <div class="cardtext">
               <p class="label">Browse Cars</p>
-              <p class="hint">Recently added</p>
             </div>
           </div>
         </a>
@@ -751,15 +901,14 @@
           <div class="card">
             <div class="cardtext">
               <p class="label">Browse Garages</p>
-              <p class="hint">View local dealers</p>
             </div>
           </div>
         </a>
       </div>
 
       <div class="trustline">
-        <span class="tick">✔ Island garages only</span>
-        <span class="tick">✔ No private sellers</span>
+        <span class="tick"><span class="trustCheck" aria-hidden="true">&#10003;</span> Island garages only</span>
+        <span class="tick"><span class="trustCheck" aria-hidden="true">&#10003;</span> No private sellers</span>
       </div>
 
       <div class="garage-mini">
@@ -816,6 +965,24 @@
 
 
   <script>
+    fetch("/cars?view=count", { cache: "no-store" })
+      .then(response => {
+        if (!response.ok) throw new Error("Stock count unavailable");
+        return response.json();
+      })
+      .then(data => {
+        const count = data.availableCount;
+        if (!Number.isSafeInteger(count) || count < 0) return;
+        const counter = document.getElementById("homeStockCount");
+        const number = document.createElement("strong");
+        number.textContent = count.toLocaleString("en-GB");
+        const location = document.createElement("span");
+        location.className = "stockLocation";
+        location.textContent = "Isle of Wight garages";
+        counter.replaceChildren(number, document.createTextNode(count === 1 ? " used car from " : " used cars from "), location);
+      })
+      .catch(() => {});
+
     fetch("/analytics-event", {
       method: "POST",
       headers: {
